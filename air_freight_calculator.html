@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Freight Quotation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --panel-bg: #ffffff;
+            --text-main: #111827;
+            --text-secondary: #4b5563;
+            --border-color: #e5e7eb;
+            --primary-blue: #003366;
+            --primary-blue-hover: #002244;
+            --accent-color: #3b82f6;
+            --danger-red: #ef4444;
+            --danger-red-hover: #dc2626;
+            --success-green: #10b981;
+
+            --a4-width: 210mm;
+            --a4-height: 297mm;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Layout */
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .editor-pane {
+            width: 450px;
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 24px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+        }
+
+        .preview-pane {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background-color: #e5e7eb;
+        }
+
+        /* Form Controls */
+        h2 {
+            font-size: 1.25rem;
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        h3 {
+            font-size: 1rem;
+            color: var(--text-main);
+            margin: 24px 0 12px 0;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        textarea.form-control {
+            resize: none;
+            overflow: hidden;
+            min-height: 40px;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .col {
+            flex: 1;
+        }
+
+        /* Cost Sections */
+        .cost-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+            background: #f9fafb;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cost-row.dragging {
+            opacity: 0.5;
+            background: #eef2ff;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: var(--text-secondary);
+            font-size: 16px;
+            padding: 0 4px;
+            user-select: none;
+        }
+
+        .cost-row input[type="text"] {
+            flex: 2;
+        }
+
+        .cost-row input[type="number"] {
+            flex: 1;
+        }
+
+        .cost-row select {
+            flex: 1;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-sm {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-blue);
+            color: white;
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            margin-top: 24px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-blue-hover);
+        }
+
+        .btn-add {
+            background-color: #eff6ff;
+            color: var(--accent-color);
+            border: 1px dashed var(--accent-color);
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .btn-add:hover {
+            background-color: #dbeafe;
+        }
+
+        .btn-danger {
+            background-color: #fee2e2;
+            color: var(--danger-red);
+        }
+
+        .btn-danger:hover {
+            background-color: #fecaca;
+        }
+
+        /* A4 Preview Container */
+        .a4-container {
+            width: var(--a4-width);
+            min-height: var(--a4-height);
+            background: white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 20mm;
+            position: relative;
+            transform-origin: top center;
+        }
+
+        /* Preview Styles */
+        .pdf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary-blue);
+            padding-bottom: 20px;
+        }
+
+        .logo-container {
+            width: 200px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .quote-title {
+            text-align: right;
+            color: var(--primary-blue);
+        }
+
+        .quote-title h1 {
+            font-size: 24px;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .quote-title p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            font-size: 11px;
+        }
+
+        .info-table th {
+            background-color: var(--primary-blue);
+            color: white;
+            text-align: left;
+            padding: 8px;
+            width: 25%;
+            font-weight: 600;
+        }
+
+        .info-table td {
+            background-color: #f8fafc;
+            padding: 8px;
+            width: 25%;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .cost-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 11px;
+        }
+
+        .cost-table th {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 8px;
+            text-align: right;
+            border: 1px solid var(--primary-blue);
+        }
+
+        .cost-table th:first-child {
+            text-align: left;
+        }
+
+        .cost-table td {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            text-align: right;
+        }
+
+        .cost-table td:first-child {
+            text-align: left;
+        }
+
+        .cost-table .subtotal-row td {
+            font-weight: 600;
+            background-color: #f1f5f9;
+        }
+
+        .grand-total {
+            margin-top: 30px;
+            text-align: right;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            padding: 15px;
+            background-color: #f0f9ff;
+            border: 2px solid var(--primary-blue);
+            border-radius: 4px;
+        }
+
+        .pdf-footer {
+            margin-top: 50px;
+            font-size: 8px;
+            color: var(--text-secondary);
+            text-align: justify;
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+            line-height: 1.4;
+        }
+
+        .signature-block {
+            margin-top: 40px;
+            display: flex;
+            justify-content: flex-end;
+            font-size: 11px;
+        }
+
+        .signature-line {
+            width: 200px;
+            border-top: 1px solid var(--text-main);
+            text-align: center;
+            padding-top: 5px;
+        }
+
+        .comments-section {
+            margin-top: 20px;
+            font-size: 10px;
+            color: var(--text-main);
+            white-space: pre-wrap;
+        }
+
+        .comments-section strong {
+            color: var(--primary-blue);
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        /* Hide elements on actual print */
+        @media print {
+            .editor-pane {
+                display: none;
+            }
+
+            .preview-pane {
+                padding: 0;
+                background: white;
+            }
+
+            .a4-container {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- EDITOR PANE -->
+        <div class="editor-pane">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h2 style="border: none; margin: 0; padding: 0;">Quotation Generator</h2>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label for="quote-language"
+                        style="margin: 0; font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap;">Lang /
+                        Język</label>
+                    <select id="quote-language" class="form-control data-bind" style="width: auto; padding: 4px 8px;">
+                        <option value="en">EN</option>
+                        <option value="pl">PL</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="quote-type">Quotation Type</label>
+                <select id="quote-type" class="form-control data-bind">
+                    <option value="AIR EXPORT QUOTATION">Air Export</option>
+                    <option value="AIR IMPORT QUOTATION">Air Import</option>
+                    <option value="SEA EXPORT QUOTATION">Sea Export</option>
+                    <option value="SEA IMPORT QUOTATION">Sea Import</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="logo-upload">Company Logo</label>
+                <input type="file" id="logo-upload" class="form-control" accept="image/*">
+            </div>
+
+            <div class="row">
+                <div class="col">
+                    <div class="form-group">
+                        <label for="valid-from">Valid From</label>
+                        <input type="date" id="valid-from" class="form-control data-bind">
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="form-group">
+                        <label for="valid-to">Valid To</label>
+                        <input type="date" id="valid-to" class="form-control data-bind">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="quote-no">Quote Number</label>
+                <input type="text" id="quote-no" class="form-control data-bind" value="Q-2026-001">
+            </div>
+
+            <div class="form-group">
+                <label for="routing">Routing</label>
+                <input type="text" id="routing" class="form-control data-bind" value="WAW - JFK">
+            </div>
+
+            <div class="form-group">
+                <label for="incoterms">Incoterms</label>
+                <input type="text" id="incoterms" class="form-control data-bind" value="EXW Warsaw">
+            </div>
+
+            <div class="row">
+                <div class="col">
+                    <div class="form-group">
+                        <label for="pallets">Pallets</label>
+                        <input type="number" id="pallets" class="form-control data-bind" value="1" min="0">
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="form-group">
+                        <label for="gross-weight">Gross Wt (KG)</label>
+                        <input type="number" id="gross-weight" class="form-control data-bind" value="150" step="0.1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col">
+                    <div class="form-group">
+                        <label for="volume">Volume (CBM)</label>
+                        <input type="number" id="volume" class="form-control data-bind" value="1.5" step="0.01">
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="form-group">
+                        <label for="chargeable-weight">Chg Wt (KG)</label>
+                        <input type="number" id="chargeable-weight" class="form-control data-bind" readonly
+                            style="background-color: #f3f4f6;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="dimensions">Dimensions (cm)</label>
+                <textarea id="dimensions" class="form-control data-bind" rows="1">120x80x100 cm</textarea>
+            </div>
+
+            <h3>Exchange Rates</h3>
+            <div class="row">
+                <div class="col">
+                    <div class="form-group">
+                        <label for="rate-eur">EUR to PLN</label>
+                        <input type="number" id="rate-eur" class="form-control rate-bind" value="4.35" step="0.01">
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="form-group">
+                        <label for="rate-usd">USD to PLN</label>
+                        <input type="number" id="rate-usd" class="form-control rate-bind" value="3.95" step="0.01">
+                    </div>
+                </div>
+            </div>
+
+            <h3>Charges (EUR)</h3>
+            <div id="cost-container-eur"></div>
+            <button class="btn btn-add" onclick="addCostRow('eur')">+ Add EUR Charge</button>
+
+            <h3>Charges (USD)</h3>
+            <div id="cost-container-usd"></div>
+            <button class="btn btn-add" onclick="addCostRow('usd')">+ Add USD Charge</button>
+
+            <h3>Charges (PLN)</h3>
+            <div id="cost-container-pln"></div>
+            <button class="btn btn-add" onclick="addCostRow('pln')">+ Add PLN Charge</button>
+
+            <div class="form-group" style="margin-top: 24px;">
+                <label for="comments">Comments</label>
+                <textarea id="comments" class="form-control data-bind" rows="3"
+                    placeholder="Additional information..."></textarea>
+            </div>
+
+            <div class="form-group" style="margin-top: 24px;">
+                <label for="prepared-by">Prepared By</label>
+                <input type="text" id="prepared-by" class="form-control data-bind" list="prepared-by-list"
+                    placeholder="Select or type name...">
+                <datalist id="prepared-by-list">
+                    <option value="Adrian Korkus">
+                    <option value="Agata Kurek">
+                    <option value="Aneta Białoskorska">
+                    <option value="Anna Pytel">
+                    <option value="Elzbieta Len">
+                    <option value="Emilia Majta">
+                    <option value="Justyna Skulska">
+                    <option value="Kacper Rokicki">
+                    <option value="Marcin Podwysocki">
+                    <option value="Mateusz Kociura">
+                    <option value="Mateusz Zawada">
+                    <option value="Rafal Strzelec">
+                    <option value="Rafal Witczak">
+                    <option value="Robert Klosinski">
+                    <option value="Roger Handwerkier">
+                    <option value="Tomasz Kaminski">
+                    <option value="Tomasz Wojcik">
+                    <option value="Wojciech Ligarski">
+                </datalist>
+            </div>
+
+            <button class="btn btn-primary" onclick="generatePDF()">Generate & Download PDF</button>
+        </div>
+
+        <!-- PREVIEW PANE -->
+        <div class="preview-pane">
+            <div class="a4-container" id="pdf-content">
+
+                <div class="pdf-header">
+                    <div class="logo-container" id="preview-logo-container">
+                        <h2 style="margin:0; border:none; padding:0; color:#003366;">COMPANY LOGO</h2>
+                    </div>
+                    <div class="quote-title">
+                        <h1 id="out-quote-type">AIR EXPORT QUOTATION</h1>
+                        <p><span class="lang-text" data-en="Quote Ref:" data-pl="Numer oferty:">Quote Ref:</span> <span
+                                id="out-quote-no"></span></p>
+                        <p><span class="lang-text" data-en="Date:" data-pl="Data:">Date:</span> <span
+                                id="out-current-date"></span></p>
+                    </div>
+                </div>
+
+                <table class="info-table">
+                    <tr>
+                        <th class="lang-text" data-en="Routing" data-pl="Trasa">Routing</th>
+                        <td id="out-routing"></td>
+                        <th class="lang-text" data-en="Validity" data-pl="Ważność">Validity</th>
+                        <td><span id="out-valid-from"></span> - <span id="out-valid-to"></span></td>
+                    </tr>
+                    <tr>
+                        <th class="lang-text" data-en="Incoterms" data-pl="Incoterms">Incoterms</th>
+                        <td id="out-incoterms"></td>
+                        <th class="lang-text" data-en="Pallets" data-pl="Ilość palet">Pallets</th>
+                        <td id="out-pallets"></td>
+                    </tr>
+                    <tr>
+                        <th class="lang-text" data-en="Gross Wt" data-pl="Waga brutto">Gross Wt</th>
+                        <td><span id="out-gross-weight"></span> KG</td>
+                        <th class="lang-text" data-en="Volume" data-pl="Objętość">Volume</th>
+                        <td><span id="out-volume"></span> CBM</td>
+                    </tr>
+                    <tr>
+                        <th class="lang-text" data-en="Dimensions" data-pl="Wymiary">Dimensions</th>
+                        <td id="out-dimensions" style="white-space: pre-wrap;"></td>
+                        <th class="lang-text" data-en="Chargeable Wt" data-pl="Waga płatna">Chargeable Wt</th>
+                        <td><strong><span id="out-chargeable-weight"></span> KG</strong></td>
+                    </tr>
+                </table>
+
+                <!-- Costs Table -->
+                <table class="cost-table" id="out-cost-table">
+                    <thead>
+                        <tr>
+                            <th class="lang-text" data-en="Description" data-pl="Opis">Description</th>
+                            <th style="width: 15%;" class="lang-text" data-en="Amount" data-pl="Kwota">Amount</th>
+                            <th style="width: 15%;" class="lang-text" data-en="Currency" data-pl="Waluta">Currency</th>
+                            <th style="width: 15%;" class="lang-text" data-en="Ex Rate" data-pl="Kurs wymiany">Ex Rate
+                            </th>
+                            <th style="width: 20%;" class="lang-text" data-en="Total (PLN)" data-pl="Razem (PLN)">Total
+                                (PLN)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="out-cost-body">
+                        <!-- Dynamic rows will go here -->
+                    </tbody>
+                </table>
+
+                <div class="grand-total">
+                    <span class="lang-text" data-en="GRAND TOTAL:" data-pl="ŁĄCZNIE:">GRAND TOTAL:</span> <span
+                        id="out-grand-total">0.00</span> PLN
+                </div>
+
+                <div class="signature-block">
+                    <div>
+                        <div class="signature-line">
+                            <span id="out-prepared-by"></span><br>
+                            <span class="lang-text" style="color:var(--text-secondary); font-size:9px;"
+                                data-en="Prepared By" data-pl="Sporządził(a)">Prepared By</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="comments-section" id="out-comments-container" style="display: none;">
+                    <strong><span class="lang-text" data-en="Comments:" data-pl="Uwagi:">Comments:</span></strong>
+                    <div id="out-comments"></div>
+                </div>
+
+                <div class="pdf-footer" id="footer-en" style="display: block;">
+                    <strong>STANDARD TERMS AND CONDITIONS</strong><br>
+                    For air freight shipments, the terms and conditions of the JAS House Air Waybill shall govern all
+                    such shipments and which are available online at
+                    https://www.jas.com/downloads/jas-hawb-terms-conditions. For all other modes of transport, including
+                    pre-carriage and post-carriage, the liability is governed by the respective terms and conditions of
+                    the country where the transport takes place as adopted by JAS and which are available at
+                    https://www.jas.com/terms-and-conditions. In the instance where no such terms and conditions are
+                    available, the FIATA Model Rules for Freight Forwarding Services shall govern which are available at
+                    https://www.jas.com/terms-conditions/rest-of-the-world-terms-conditions.<br>
+                    Please note that this Quotation is only applicable to the shipment defined under "Shipment
+                    Information". All services provided by JAS are subject to the applicable terms and conditions.
+                    Currencies have been listed based on current exchange rates, therefore local currency exchange fees
+                    may change.
+                </div>
+
+                <div class="pdf-footer" id="footer-pl" style="display: none;">
+                    <strong>STANDARDOWE WARUNKI HANDLOWE</strong><br>
+                    Wszystkie usługi świadczone przez JAS podlegają obowiązującym warunkom, które można znaleźć na
+                    stronie https://www.jas.com/terms-and-conditions<br>
+                    Waluty zostały wymienione w oparciu o bieżący kurs, dlatego lokalne opłaty za wymianę walut mogą
+                    ulec zmianie.<br>
+                    Zastrzegamy sobie prawo do zmian z powodu nieprzewidzianych okoliczności. Podane stawki nie zwierają
+                    opłat opcjonalnych chyba, że zostało to wyraźnie wskazane. Wycena jest ważna tylko dla transportów
+                    udokumentowanych w warunkach oferty.
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initial Setup
+        document.addEventListener('DOMContentLoaded', () => {
+            initDates();
+            initTextareaAutoResize();
+
+            // Setup listeners
+            document.querySelectorAll('.data-bind').forEach(el => {
+                el.addEventListener('input', updateBindings);
+            });
+
+            document.getElementById('volume').addEventListener('input', calculateChargeableWeight);
+
+            document.querySelectorAll('.rate-bind').forEach(el => {
+                el.addEventListener('input', calculateCosts);
+            });
+
+            document.getElementById('logo-upload').addEventListener('change', handleLogoUpload);
+
+            // Add some default rows
+            addCostRow('eur', '', 'per_kg', 1.50);
+            addCostRow('eur', '', 'flat', 25.00);
+            addCostRow('pln', '', 'flat', 250.00);
+            addCostRow('pln', '', 'flat', 450.00);
+
+            // Initial calculations
+            calculateChargeableWeight();
+            applyLanguage();
+            updateBindings();
+        });
+
+        function applyLanguage() {
+            const lang = document.getElementById('quote-language').value;
+            // Update simple text
+            document.querySelectorAll('.lang-text').forEach(el => {
+                el.textContent = el.getAttribute(`data-${lang}`);
+            });
+            // Update footer visibility
+            document.getElementById('footer-en').style.display = lang === 'en' ? 'block' : 'none';
+            document.getElementById('footer-pl').style.display = lang === 'pl' ? 'block' : 'none';
+
+            // Re-render charge dropdowns specifically
+            ['eur', 'usd', 'pln'].forEach(currency => {
+                const list = document.getElementById(`charges-list-${currency}`);
+                if (list) {
+                    list.innerHTML = "";
+                    for (const [code, descObj] of Object.entries(chargeCodes)) {
+                        list.innerHTML += `<option value="${code} - ${descObj[lang]}"></option>`;
+                    }
+                }
+
+                // Update visible text in current inputs
+                const container = document.getElementById(`cost-container-${currency}`);
+                container.querySelectorAll('.cost-row').forEach(row => {
+                    const descInput = row.querySelector('.cost-desc');
+                    let val = descInput.value;
+                    let code = val;
+                    if (val.includes(' - ')) {
+                        code = val.split(' - ')[0].toUpperCase().trim();
+                    } else {
+                        code = val.toUpperCase().trim();
+                    }
+                    if (chargeCodes[code]) {
+                        descInput.value = `${code} - ${chargeCodes[code][lang]}`;
+                    }
+                });
+            });
+
+            calculateCosts(); // Re-render table lines (subtotal texts)
+        }
+
+        const chargeCodes = {
+            "OHDLG": { en: "Handling Charge", pl: "Opłata manipulacyjna" },
+            "OTHC": { en: "THC & X-ray / Special Cargo Terminal charge", pl: "THC i X-ray / Opłata terminalowa za ładunek specjalny" },
+            "ODOC": { en: "AWB / Doc fee", pl: "AWB / Opłata za dokumenty" },
+            "EXCC": { en: "Export Customs Clearance / MRN Closing", pl: "Odprawa celna eksportowa / Zamknięcie MRN" },
+            "PICKUP": { en: "Pickup", pl: "Odbiór" },
+            "SCREEN": { en: "Manual inspection", pl: "Inspekcja ręczna" },
+            "OXHSCODE": { en: "Additional tariff code / line item", pl: "Dodatkowy kod taryfowy / pozycja" },
+            "OSTOR": { en: "General Cargo Storage Fee / Special Cargo Storage Fee", pl: "Opłata za magazynowanie (General Cargo / Special Cargo)" },
+            "OLODGR": { en: "Batteries / TCC Acceptance Fee / DGD Acceptance Fee", pl: "Akceptacja baterii / TCC / DGD" },
+            "OSHDLG": { en: "Manual Handling Charge", pl: "Opłata za obsługę ręczną" },
+            "OLIFT": { en: "Forklift", pl: "Wózek widłowy" },
+            "INSPECT": { en: "Customs Inspection", pl: "Rewizja celna" },
+            "INSCERT": { en: "Insurance certificate", pl: "Certyfikat ubezpieczeniowy" },
+            "OBSP": { en: "Palletizing", pl: "Paletyzacja" },
+            "OPUWAIT": { en: "Waiting Truck Fee", pl: "Opłata za postój pojazdu" },
+            "OMULTI": { en: "Driver Multistop", pl: "Kierowca Multistop" },
+            "DTHC": { en: "Handling FRA GTW / Terminal charge / Special Cargo Terminal charge", pl: "Handling FRA GTW / Opłata terminalowa / Opłata terminalowa za ładunek specjalny" },
+            "GTF": { en: "Road Feeder Service", pl: "Drogowy Serwis Dowozowy (RFS)" },
+            "DHDLG": { en: "Handling Fee / Manual Handling Charge / Deconsolidation", pl: "Opłata manipulacyjna / Ręczna obsługa / Dekonsolidacja" },
+            "DDOC": { en: "AWB / Doc fee", pl: "AWB / Opłata dokumentacyjna" },
+            "ICCL": { en: "Import Customs Clearance", pl: "Odprawa celna importowa" },
+            "FINDV": { en: "Tax & Duty", pl: "Podatki i cła" },
+            "T1DOC": { en: "T1 fee / T1 guarantee fee", pl: "Opłata T1 / Opłata za gwarancję T1" },
+            "DELIVER": { en: "Delivery", pl: "Dostawa" },
+            "DDTO": { en: "Documents handover to consignee’s broker", pl: "Przekazanie dokumentów do agencji docelowej" },
+            "DCXTRATL": { en: "Additional tariff code / line item", pl: "Dodatkowy kod taryfowy / pozycja" },
+            "DINBOND": { en: "T1 Bonded Transfer Fee", pl: "Opłata za transfer celny T1" },
+            "DSTOR": { en: "General Cargo Storage Fee / Special Cargo Storage Fee", pl: "Magazynowanie (General Cargo / Special Cargo)" },
+            "DLIFT": { en: "Forklift", pl: "Wózek widłowy" },
+            "DLVWAIT": { en: "Waiting Truck Fee", pl: "Opłata za postój pojazdu" },
+            "DMLUTI": { en: "Driver Multistop", pl: "Kierowca Multistop" }
+        };
+
+        // Formatting dates to Polish format (e.g., 17-lut-26)
+        function formatPolDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            const months = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+            const day = d.getDate().toString().padStart(2, '0');
+            const month = months[d.getMonth()];
+            const year = d.getFullYear().toString().slice(-2);
+            return `${day}-${month}-${year}`;
+        }
+
+        function initDates() {
+            const today = new Date();
+            const nextWeek = new Date();
+            nextWeek.setDate(today.getDate() + 7);
+
+            const todayStr = today.toISOString().split('T')[0];
+            const nextWeekStr = nextWeek.toISOString().split('T')[0];
+
+            document.getElementById('valid-from').value = todayStr;
+            document.getElementById('valid-to').value = nextWeekStr;
+            document.getElementById('out-current-date').textContent = formatPolDate(todayStr);
+        }
+
+        // Auto-resize textarea
+        function initTextareaAutoResize() {
+            const tx = document.getElementById('dimensions');
+            tx.addEventListener('input', function () {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+        }
+
+        // Logo Upload to Base64
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const img = `<img src="${event.target.result}" alt="Logo">`;
+                    document.getElementById('preview-logo-container').innerHTML = img;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updateBindings() {
+            const fields = ['quote-language', 'quote-type', 'quote-no', 'routing', 'incoterms', 'pallets', 'gross-weight', 'volume', 'chargeable-weight', 'dimensions', 'prepared-by', 'comments'];
+            fields.forEach(id => {
+                const val = document.getElementById(id).value;
+                const out = document.getElementById('out-' + id);
+                if (out) out.textContent = val;
+            });
+
+            applyLanguage();
+
+            // Toggle Comments visibility
+            const commentsVal = document.getElementById('comments').value;
+            document.getElementById('out-comments-container').style.display = commentsVal.trim() ? 'block' : 'none';
+
+            document.getElementById('out-valid-from').textContent = formatPolDate(document.getElementById('valid-from').value);
+            document.getElementById('out-valid-to').textContent = formatPolDate(document.getElementById('valid-to').value);
+
+            calculateCosts(); // trigger cost recalc if chargeable weight changes
+        }
+
+        function calculateChargeableWeight() {
+            const volume = parseFloat(document.getElementById('volume').value) || 0;
+            const cw = volume * 166.67;
+            // Check if gross weight is higher
+            // By standard, Chargeable weight is Max(Gross Weight, Volume * 166.67) 
+            // But spec says: "automatycznie oblicza "Wagę Płatną (KG)" według wzoru z frachtu lotniczego: Objętość * 166,67"
+            const finalCw = parseFloat(cw.toFixed(3));
+            document.getElementById('chargeable-weight').value = finalCw;
+            updateBindings();
+        }
+
+        // Cost Management
+        let rowIdCounter = 0;
+
+        function addCostRow(currency, defaultDesc = '', defaultType = 'flat', defaultAmount = 0) {
+            const container = document.getElementById(`cost-container-${currency}`);
+            const id = `cost-row-${rowIdCounter++}`;
+
+            // Build datalist options dynamically from the chargeCodes mapping
+            let datalistOptions = "";
+            const lang = document.getElementById('quote-language').value || 'en';
+            for (const [code, descObj] of Object.entries(chargeCodes)) {
+                datalistOptions += `<option value="${code} - ${descObj[lang]}"></option>`;
+            }
+
+            const rowHTML = `
+            <div class="cost-row" id="${id}" draggable="true">
+                <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
+                <input type="text" class="form-control cost-desc" list="charges-list-${currency}" placeholder="Code or Description" value="${defaultDesc}">
+                <datalist id="charges-list-${currency}">
+                    ${datalistOptions}
+                </datalist>
+                <select class="form-control cost-type">
+                    <option value="flat" ${defaultType === 'flat' ? 'selected' : ''}>Flat</option>
+                    <option value="per_kg" ${defaultType === 'per_kg' ? 'selected' : ''}>Per KG</option>
+                </select>
+                <input type="number" class="form-control cost-amount" placeholder="Amount" value="${defaultAmount}" step="0.01">
+                <button class="btn btn-sm btn-danger" onclick="removeCostRow('${id}')">X</button>
+            </div>
+        `;
+            container.insertAdjacentHTML('beforeend', rowHTML);
+
+            // Add listeners to new inputs
+            const newRow = document.getElementById(id);
+            const descInput = newRow.querySelector('.cost-desc');
+
+            descInput.addEventListener('change', function (e) {
+                let val = e.target.value;
+                let upperVal = val;
+                if (val.includes(' - ')) {
+                    upperVal = val.split(' - ')[0].toUpperCase().trim();
+                } else {
+                    upperVal = val.toUpperCase().trim();
+                }
+                const currentLang = document.getElementById('quote-language').value;
+
+                if (chargeCodes[upperVal]) {
+                    e.target.value = `${upperVal} - ${chargeCodes[upperVal][currentLang]}`;
+                }
+                calculateCosts();
+            });
+
+            newRow.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('input', calculateCosts);
+            });
+
+            // Drag and Drop Logic
+            newRow.addEventListener('dragstart', () => {
+                newRow.classList.add('dragging');
+            });
+
+            newRow.addEventListener('dragend', () => {
+                newRow.classList.remove('dragging');
+                calculateCosts();
+            });
+
+            container.addEventListener('dragover', e => {
+                e.preventDefault();
+                const afterElement = getDragAfterElement(container, e.clientY);
+                const draggable = document.querySelector('.dragging');
+                if (draggable && draggable.parentElement === container) {
+                    if (afterElement == null) {
+                        container.appendChild(draggable);
+                    } else {
+                        container.insertBefore(draggable, afterElement);
+                    }
+                }
+            });
+
+            calculateCosts();
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.cost-row:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function removeCostRow(id) {
+            document.getElementById(id).remove();
+            calculateCosts();
+        }
+
+        function formatNumberSpace(num) {
+            return num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        }
+
+        function calculateCosts() {
+            const cw = parseFloat(document.getElementById('chargeable-weight').value) || 0;
+            const rates = {
+                'eur': parseFloat(document.getElementById('rate-eur').value) || 1,
+                'usd': parseFloat(document.getElementById('rate-usd').value) || 1,
+                'pln': 1.0
+            };
+
+            const tbody = document.getElementById('out-cost-body');
+            tbody.innerHTML = '';
+
+            let grandTotalPLN = 0;
+
+            const lang = document.getElementById('quote-language').value;
+
+            ['eur', 'usd', 'pln'].forEach(currency => {
+                const container = document.getElementById(`cost-container-${currency}`);
+                const rows = container.querySelectorAll('.cost-row');
+
+                if (rows.length === 0) return;
+
+                let subtotalCurr = 0;
+
+                rows.forEach(row => {
+                    let desc = row.querySelector('.cost-desc').value.trim();
+                    const type = row.querySelector('.cost-type').value;
+                    const amount = parseFloat(row.querySelector('.cost-amount').value) || 0;
+
+                    if (!desc && amount === 0) return; // skip empty
+
+                    // Look for Translation
+                    let displayDesc = desc;
+                    const possibleCode = desc.split(' ')[0].toUpperCase();
+                    if (chargeCodes[possibleCode]) {
+                        displayDesc = chargeCodes[possibleCode][lang];
+                    }
+
+                    let finalAmount = 0;
+                    let printDesc = displayDesc;
+
+                    if (type === 'per_kg') {
+                        finalAmount = amount * cw;
+                        printDesc += ` (${cw} KG @ ${amount.toFixed(2)} /KG)`;
+                    } else {
+                        finalAmount = amount;
+                    }
+
+                    subtotalCurr += finalAmount;
+                    const totalPln = finalAmount * rates[currency];
+                    grandTotalPLN += totalPln;
+
+                    // Add row to PDF table
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                    <td>${printDesc}</td>
+                    <td>${formatNumberSpace(finalAmount)}</td>
+                    <td>${currency.toUpperCase()}</td>
+                    <td>${rates[currency].toFixed(4)}</td>
+                    <td>${formatNumberSpace(totalPln)}</td>
+                `;
+                    tbody.appendChild(tr);
+                });
+
+                // Subtotal Row
+                if (subtotalCurr > 0) {
+                    const subTr = document.createElement('tr');
+                    subTr.className = 'subtotal-row';
+                    const subPln = subtotalCurr * rates[currency];
+                    subTr.innerHTML = `
+                    <td style="text-align: right; font-weight: 600;">Subtotal ${currency.toUpperCase()}:</td>
+                    <td style="font-weight: 600;">${formatNumberSpace(subtotalCurr)}</td>
+                    <td style="font-weight: 600;">${currency.toUpperCase()}</td>
+                    <td></td>
+                    <td style="font-weight: 600;">${formatNumberSpace(subPln)}</td>
+                `;
+                    tbody.appendChild(subTr);
+                }
+            });
+
+            // Update Grand Total
+            document.getElementById('out-grand-total').textContent = formatNumberSpace(grandTotalPLN);
+        }
+
+        // PDF Generation
+        function generatePDF() {
+            const element = document.getElementById('pdf-content');
+            const quoteNo = document.getElementById('quote-no').value || 'Quotation';
+
+            const opt = {
+                margin: 0,
+                filename: `${quoteNo}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Generating PDF
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+
+</body>
+
+</html>
